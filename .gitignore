@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+.next/
+dist/
+
+# Local environment files (never commit real keys)
+.env
+.env.local
+
+# The sandbox defaults file is committed on purpose (placeholders only).
+!.env.base44-defaults
+
+# Logs and OS files
+*.log
+.DS_Store
+
+# Generated PDF fee receipts (runtime data, recreated when a fee is paid)
+backend/receipts/

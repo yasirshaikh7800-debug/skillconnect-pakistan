@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard — Sunrise Public School</title>
+  <meta name="description" content="School management dashboard: admissions, students, fee collection and messages.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="site-nav"></div>
+
+  <header class="page-head">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <h1 class="mb-1">Admin dashboard</h1>
+        <p>Signed in as <span id="admin-name" class="fw-semibold">Administrator</span></p>
+      </div>
+      <a class="btn btn-light fw-semibold" href="index.html">
+        <i class="bi bi-box-arrow-left me-1"></i>View website
+      </a>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <div id="dashboard-alert"></div>
+
+      <!-- Headline numbers -->
+      <div class="row g-3" id="stats-row">
+        <div class="col-6 col-lg-3">
+          <div class="stat-mini">
+            <i class="bi bi-people icon"></i>
+            <div class="label">Students</div>
+            <div class="value" id="stat-students">-</div>
+            <div class="hint">Active enrolments</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="stat-mini">
+            <i class="bi bi-journal-plus icon text-warning"></i>
+            <div class="label">Pending admissions</div>
+            <div class="value" id="stat-admissions">-</div>
+            <div class="hint">Awaiting review</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="stat-mini">
+            <i class="bi bi-cash-coin icon text-success"></i>
+            <div class="label">Fees this month</div>
+            <div class="value" id="stat-fees">-</div>
+            <div class="hint">Collected so far</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="stat-mini">
+            <i class="bi bi-calendar2-check icon"></i>
+            <div class="label">Attendance today</div>
+            <div class="value" id="stat-attendance">-</div>
+            <div class="hint" id="stat-attendance-hint">All classes</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <ul class="nav nav-pills sms-tabs mt-4 mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-admissions" type="button" role="tab">
+            <i class="bi bi-journal-text me-1"></i>Admissions
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-students" type="button" role="tab">
+            <i class="bi bi-people me-1"></i>Students
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-fees" type="button" role="tab">
+            <i class="bi bi-cash-coin me-1"></i>Fees
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-messages" type="button" role="tab">
+            <i class="bi bi-envelope me-1"></i>Messages
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- Admissions -->
+        <div class="tab-pane fade show active" id="tab-admissions" role="tabpanel">
+          <div class="card-sms">
+            <div class="card-head">
+              <h2>Admission applications</h2>
+              <span class="pill pill-info" id="admissions-count">0 applications</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-clean">
+                <thead>
+                  <tr>
+                    <th>Application</th>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Parent</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="admission-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Students -->
+        <div class="tab-pane fade" id="tab-students" role="tabpanel">
+          <div class="card-sms">
+            <div class="card-head">
+              <h2>Enrolled students</h2>
+              <span class="pill pill-info" id="students-count">0 students</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-clean">
+                <thead>
+                  <tr>
+                    <th>Application</th>
+                    <th>Name</th>
+                    <th>Class</th>
+                    <th>Roll No</th>
+                    <th>Parent</th>
+                    <th>Phone</th>
+                  </tr>
+                </thead>
+                <tbody id="student-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fees -->
+        <div class="tab-pane fade" id="tab-fees" role="tabpanel">
+          <!-- Add a fee voucher -->
+          <div class="card-sms mb-4">
+            <div class="card-head">
+              <h2>Add fee record</h2>
+              <span class="pill pill-info">New voucher</span>
+            </div>
+            <div class="card-body-sms">
+              <div id="fee-form-alert"></div>
+              <form id="fee-form" class="row g-3" novalidate>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-student-name">Student name</label>
+                  <input class="form-control" id="fee-student-name" placeholder="e.g. Ali Raza" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-app-no">Application no</label>
+                  <input class="form-control" id="fee-app-no" placeholder="e.g. A-2024-001" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-class">Class</label>
+                  <input class="form-control" id="fee-class" placeholder="e.g. Class 5" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-amount">Amount (Rs)</label>
+                  <input class="form-control" id="fee-amount" type="number" min="1" step="1" placeholder="4500" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-due-date">Due date</label>
+                  <input class="form-control" id="fee-due-date" type="date" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="fee-phone">Parent phone (new students)</label>
+                  <input class="form-control" id="fee-phone" placeholder="0300-1234567">
+                  <div class="form-text">Used for the WhatsApp reminder.</div>
+                </div>
+                <div class="col-12">
+                  <button class="btn btn-brand" type="submit" id="fee-submit">
+                    <i class="bi bi-plus-lg me-1"></i>Add fee record
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Recent vouchers -->
+          <div class="card-sms">
+            <div class="card-head">
+              <h2>Fee records</h2>
+              <span class="pill pill-info" id="fee-admin-count">0 records</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-clean">
+                <thead>
+                  <tr>
+                    <th>Application</th>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Month</th>
+                    <th>Amount</th>
+                    <th>Due date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="fee-admin-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="tab-pane fade" id="tab-messages" role="tabpanel">
+          <div class="card-sms">
+            <div class="card-head">
+              <h2>Messages from the website</h2>
+              <span class="pill pill-info" id="messages-count">0 messages</span>
+            </div>
+            <div class="card-body-sms" id="message-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script>
+    // ---------------------------------------------------------------------
+    // Admin dashboard: stats, admission review, student list and inbox.
+    // ---------------------------------------------------------------------
+    (function () {
+      // Page is admin-only; send anyone else to the login page.
+      if (!Session.isAdmin()) {
+        window.location.replace('admin-login.html');
+        return;
+      }
+
+      const adminName = document.getElementById('admin-name');
+      if (Session.name) adminName.textContent = Session.name;
+
+      // --- Stat cards -----------------------------------------------------
+      function renderStats(stats) {
+        document.getElementById('stat-students').textContent = stats.students;
+        document.getElementById('stat-admissions').textContent = stats.pendingAdmissions;
+        document.getElementById('stat-fees').textContent = money(stats.feesCollectedThisMonth);
+
+        const attendance = document.getElementById('stat-attendance');
+        const hint = document.getElementById('stat-attendance-hint');
+        if (stats.attendanceToday === null) {
+          attendance.textContent = '-';
+          hint.textContent = 'Not marked yet today';
+        } else {
+          attendance.textContent = `${stats.attendanceToday}%`;
+          hint.textContent = 'All classes';
+        }
+      }
+
+      // --- Admissions table ----------------------------------------------
+      function statusPill(status) {
+        if (status === 'approved') return pillCell('Approved', 'ok');
+        if (status === 'rejected') return pillCell('Rejected', 'bad');
+        return pillCell('Pending', 'warn');
+      }
+
+      function actionCell(admission) {
+        const td = document.createElement('td');
+
+        if (admission.status === 'pending') {
+          const approve = document.createElement('button');
+          approve.className = 'btn btn-sm btn-brand me-1';
+          approve.textContent = 'Approve';
+          approve.dataset.admissionAction = 'approved';
+          approve.dataset.id = admission._id;
+
+          const reject = document.createElement('button');
+          reject.className = 'btn btn-sm btn-outline-brand';
+          reject.textContent = 'Reject';
+          reject.dataset.admissionAction = 'rejected';
+          reject.dataset.id = admission._id;
+
+          td.appendChild(approve);
+          td.appendChild(reject);
+        } else {
+          const label = document.createElement('span');
+          label.className = 'text-muted-sms small';
+          label.textContent = admission.status === 'approved' ? 'Student enrolled' : 'Closed';
+          td.appendChild(label);
+        }
+        return td;
+      }
+
+      function renderAdmissions(admissions) {
+        const body = document.getElementById('admission-rows');
+        body.innerHTML = '';
+        document.getElementById('admissions-count').textContent = `${admissions.length} applications`;
+
+        if (!admissions.length) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 7;
+          cell.className = 'empty-state';
+          cell.textContent = 'No applications yet. New ones appear here automatically.';
+          row.appendChild(cell);
+          body.appendChild(row);
+          return;
+        }
+
+        admissions.forEach((admission) => {
+          const row = document.createElement('tr');
+          row.appendChild(textCell(admission.applicationNumber));
+          row.appendChild(textCell(admission.applicantName));
+          row.appendChild(textCell(admission.className));
+          row.appendChild(textCell(admission.parentName));
+          row.appendChild(textCell(admission.phone));
+          row.appendChild(statusPill(admission.status));
+          row.appendChild(actionCell(admission));
+          body.appendChild(row);
+        });
+      }
+
+      // --- Students table -------------------------------------------------
+      function renderStudents(students) {
+        const body = document.getElementById('student-rows');
+        body.innerHTML = '';
+        document.getElementById('students-count').textContent = `${students.length} students`;
+
+        if (!students.length) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 6;
+          cell.className = 'empty-state';
+          cell.textContent = 'No students enrolled yet.';
+          row.appendChild(cell);
+          body.appendChild(row);
+          return;
+        }
+
+        students.forEach((student) => {
+          const row = document.createElement('tr');
+          row.appendChild(textCell(student.applicationNumber));
+          row.appendChild(textCell(student.name));
+          row.appendChild(textCell(`${student.className} - ${student.section || 'A'}`));
+          row.appendChild(textCell(student.rollNo || '-'));
+          row.appendChild(textCell(student.parentName));
+          row.appendChild(textCell(student.parentPhone));
+          body.appendChild(row);
+        });
+      }
+
+      // --- Fee records -----------------------------------------------------
+      function renderFees(fees) {
+        const body = document.getElementById('fee-admin-rows');
+        body.innerHTML = '';
+        document.getElementById('fee-admin-count').textContent = `${fees.length} records`;
+
+        if (!fees.length) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 8;
+          cell.className = 'empty-state';
+          cell.textContent = 'No fee records yet. Add the first voucher above.';
+          row.appendChild(cell);
+          body.appendChild(row);
+          return;
+        }
+
+        fees.forEach((fee) => {
+          const row = document.createElement('tr');
+          row.appendChild(textCell(fee.applicationNumber));
+          row.appendChild(textCell(fee.studentName));
+          row.appendChild(textCell(fee.className));
+          row.appendChild(textCell(fee.month));
+          row.appendChild(textCell(money(fee.amount)));
+          row.appendChild(textCell(formatDate(fee.dueDate)));
+          row.appendChild(pillCell(fee.status === 'paid' ? 'Paid' : 'Unpaid', fee.status === 'paid' ? 'ok' : 'warn'));
+
+          const action = document.createElement('td');
+          if (fee.status === 'paid') {
+            if (fee.receiptUrl) {
+              const link = document.createElement('a');
+              link.className = 'btn btn-sm btn-soft';
+              link.href = fee.receiptUrl;
+              link.target = '_blank';
+              link.rel = 'noopener';
+              link.textContent = 'Receipt';
+              action.appendChild(link);
+            } else {
+              action.textContent = '-';
+            }
+          } else {
+            const group = document.createElement('div');
+            group.className = 'd-flex gap-1';
+
+            const txn = document.createElement('input');
+            txn.className = 'form-control form-control-sm';
+            txn.style.maxWidth = '110px';
+            txn.placeholder = 'Txn ID';
+            txn.dataset.feeTxn = fee.id;
+
+            const mark = document.createElement('button');
+            mark.className = 'btn btn-sm btn-brand text-nowrap';
+            mark.type = 'button';
+            mark.dataset.feeId = fee.id;
+            mark.textContent = 'Mark paid';
+
+            group.appendChild(txn);
+            group.appendChild(mark);
+            action.appendChild(group);
+          }
+          row.dataset.feeId = fee.id;
+          row.appendChild(action);
+          body.appendChild(row);
+        });
+      }
+
+      // --- Messages -------------------------------------------------------
+      function renderMessages(messages) {
+        const host = document.getElementById('message-list');
+        host.innerHTML = '';
+        document.getElementById('messages-count').textContent = `${messages.length} messages`;
+
+        if (!messages.length) {
+          host.innerHTML =
+            '<div class="empty-state"><i class="bi bi-inbox"></i>No messages yet.</div>';
+          return;
+        }
+
+        messages.forEach((message) => {
+          const item = document.createElement('div');
+          item.className = 'message-item';
+
+          const title = document.createElement('h4');
+          title.textContent = message.subject || 'General enquiry';
+
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          meta.textContent = `${message.name}${message.email ? ` (${message.email})` : ''} - ${formatDate(
+            message.createdAt
+          )}`;
+
+          const text = document.createElement('p');
+          text.textContent = message.message;
+
+          item.appendChild(title);
+          item.appendChild(meta);
+          item.appendChild(text);
+          host.appendChild(item);
+        });
+      }
+
+      // --- Load everything -------------------------------------------------
+      async function loadAll() {
+        const [stats, admissions, students, fees, messages] = await Promise.all([
+          API.get('/api/admin/stats', true),
+          API.get('/api/admissions', true),
+          API.get('/api/admin/students', true),
+          API.get('/api/fees', true),
+          API.get('/api/contact', true),
+        ]);
+
+        renderStats(stats);
+        renderAdmissions(admissions.admissions);
+        renderStudents(students.students);
+        renderFees(fees.fees);
+        renderMessages(messages.messages);
+      }
+
+      loadAll().catch((err) => showAlert('dashboard-alert', 'danger', err.message));
+
+      // --- Approve / reject ------------------------------------------------
+      document.getElementById('admission-rows').addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-admission-action]');
+        if (!button) return;
+
+        const id = button.dataset.id;
+        const status = button.dataset.admissionAction;
+
+        button.disabled = true;
+        button.textContent = 'Saving...';
+
+        try {
+          const result = await API.patch(`/api/admissions/${id}/status`, { status }, true);
+          const note =
+            status === 'approved' && result.studentCreated
+              ? 'Application approved and the student is now enrolled. The parent can sign in to the portal.'
+              : `Application marked as ${status}.`;
+          showAlert('dashboard-alert', 'success', note);
+          await loadAll();
+        } catch (err) {
+          showAlert('dashboard-alert', 'danger', err.message);
+          button.disabled = false;
+          button.textContent = status === 'approved' ? 'Approve' : 'Reject';
+        }
+      });
+
+      // --- Add a fee record ------------------------------------------------
+      document.getElementById('fee-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const submit = document.getElementById('fee-submit');
+        submit.disabled = true;
+
+        try {
+          const result = await API.post(
+            '/api/fees/add',
+            {
+              studentName: document.getElementById('fee-student-name').value,
+              applicationNumber: document.getElementById('fee-app-no').value,
+              className: document.getElementById('fee-class').value,
+              amount: document.getElementById('fee-amount').value,
+              dueDate: document.getElementById('fee-due-date').value,
+              parentPhone: document.getElementById('fee-phone').value || undefined,
+            },
+            true
+          );
+          showAlert(
+            'fee-form-alert',
+            'success',
+            `Fee record added for ${result.student.name} (${result.fee.month}).`
+          );
+          document.getElementById('fee-form').reset();
+          await loadAll();
+        } catch (err) {
+          showAlert('fee-form-alert', 'danger', err.message);
+        } finally {
+          submit.disabled = false;
+        }
+      });
+
+      // --- Mark a voucher paid (generates the PDF receipt) -----------------
+      document.getElementById('fee-admin-rows').addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-fee-id]');
+        if (!button) return;
+
+        const txnInput = button
+          .closest('td')
+          .querySelector(`[data-fee-txn="${button.dataset.feeId}"]`);
+
+        button.disabled = true;
+        button.textContent = 'Saving...';
+
+        try {
+          const result = await API.post(
+            '/api/fees/pay',
+            {
+              feeId: button.dataset.feeId,
+              method: 'manual',
+              transactionId: (txnInput && txnInput.value.trim()) || undefined,
+            },
+            true
+          );
+          showAlert(
+            'dashboard-alert',
+            'success',
+            result.receiptUrl
+              ? 'Fee marked paid. The PDF receipt was generated and the WhatsApp message was queued.'
+              : 'Fee marked paid, but the PDF receipt could not be generated.'
+          );
+          await loadAll();
+        } catch (err) {
+          showAlert('dashboard-alert', 'danger', err.message);
+          button.disabled = false;
+          button.textContent = 'Mark paid';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

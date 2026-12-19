@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Result — Sunrise Public School</title>
+  <meta name="description" content="Exam results and grades for Sunrise Public School students in the parent portal.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="site-nav"></div>
+
+  <header class="page-head">
+    <div class="container">
+      <h1>Exam results</h1>
+      <p>Published results with subject marks, percentage and grade.</p>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Result</li>
+        </ol>
+      </nav>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <div id="portal-guest" hidden>
+        <div class="card-sms mb-4">
+          <div class="card-body-sms d-flex flex-wrap align-items-center gap-3">
+            <span class="feature-icon mb-0"><i class="bi bi-shield-lock"></i></span>
+            <div class="flex-grow-1">
+              <h3 class="mb-1" style="font-size:1.05rem;">Sign in to see your child's result</h3>
+              <p class="text-muted-sms mb-0 small">Use your application number and the parent's phone number.</p>
+            </div>
+            <a class="btn btn-brand" href="parent-login.html">Parent login</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="portal-content" hidden>
+        <div id="result-alert"></div>
+        <div class="portal-hero mb-4" id="student-card"></div>
+        <div id="result-list"></div>
+      </div>
+
+      <!-- Public grading scale -->
+      <div class="card-sms mt-4">
+        <div class="card-head"><h2>Grading scale</h2></div>
+        <div class="table-responsive">
+          <table class="table table-clean">
+            <thead>
+              <tr><th>Grade</th><th>Percentage</th><th>Remarks</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>A+</td><td>90 - 100</td><td>Outstanding</td></tr>
+              <tr><td>A</td><td>80 - 89</td><td>Excellent</td></tr>
+              <tr><td>B</td><td>70 - 79</td><td>Very good</td></tr>
+              <tr><td>C</td><td>60 - 69</td><td>Good</td></tr>
+              <tr><td>D</td><td>50 - 59</td><td>Satisfactory</td></tr>
+              <tr><td>F</td><td>Below 50</td><td>Needs improvement</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script src="assets/js/portal.js"></script>
+  <script>
+    // ---------------------------------------------------------------------
+    // Result page: one card per published exam, built safely with DOM APIs.
+    // ---------------------------------------------------------------------
+    (async function () {
+      if (!setupPortalPage()) return;
+
+      // Build the card for a single exam result.
+      function resultCard(result) {
+        const card = document.createElement('div');
+        card.className = 'card-sms mb-4';
+
+        // Header: exam name + grade badge
+        const head = document.createElement('div');
+        head.className = 'card-head';
+        const title = document.createElement('h2');
+        title.textContent = result.exam;
+        const grade = document.createElement('span');
+        grade.className = 'pill pill-info';
+        grade.textContent = `Grade ${result.grade}`;
+        head.appendChild(title);
+        head.appendChild(grade);
+
+        // Subjects table
+        const wrap = document.createElement('div');
+        wrap.className = 'table-responsive';
+        const table = document.createElement('table');
+        table.className = 'table table-clean';
+
+        const thead = document.createElement('thead');
+        const headRow = document.createElement('tr');
+        ['Subject', 'Total marks', 'Obtained marks'].forEach((label) => {
+          const th = document.createElement('th');
+          th.textContent = label;
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+
+        const tbody = document.createElement('tbody');
+        result.subjects.forEach((subject) => {
+          const row = document.createElement('tr');
+          row.appendChild(textCell(subject.subject));
+          row.appendChild(textCell(subject.totalMarks));
+          row.appendChild(textCell(subject.obtainedMarks));
+          tbody.appendChild(row);
+        });
+
+        table.appendChild(thead);
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+
+        // Footer: totals, percentage, grade
+        const body = document.createElement('div');
+        body.className = 'card-body-sms d-flex flex-wrap align-items-center gap-4';
+        body.innerHTML = `
+          <div><div class="text-muted-sms small">Total obtained</div>
+               <div class="fw-bold">${result.obtained} / ${result.totalMarks}</div></div>
+          <div><div class="text-muted-sms small">Percentage</div>
+               <div class="fw-bold">${result.percentage}%</div></div>
+          <div class="ms-auto text-end">
+            <div class="text-muted-sms small">Final grade</div>
+            <div class="grade-badge">${result.grade}</div>
+          </div>`;
+
+        card.appendChild(head);
+        card.appendChild(wrap);
+        card.appendChild(body);
+        return card;
+      }
+
+      try {
+        const data = await API.get('/api/parent/results', true);
+
+        renderStudentCard(data.student);
+
+        const list = document.getElementById('result-list');
+        list.innerHTML = '';
+
+        if (!data.results.length) {
+          const empty = document.createElement('div');
+          empty.className = 'card-sms';
+          empty.innerHTML =
+            '<div class="empty-state"><i class="bi bi-award"></i>No results have been published yet.</div>';
+          list.appendChild(empty);
+          return;
+        }
+
+        data.results.forEach((result) => list.appendChild(resultCard(result)));
+      } catch (err) {
+        showAlert('result-alert', 'danger', err.message);
+      }
+    })();
+  </script>
+</body>
+</html>

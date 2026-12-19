@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admission — Sunrise Public School</title>
+  <meta name="description" content="Apply online for admission to Sunrise Public School, Playgroup to Class 10.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="site-nav"></div>
+
+  <!-- ===================== PAGE HEADER ===================== -->
+  <header class="page-head">
+    <div class="container">
+      <h1>Admission 2026-27</h1>
+      <p>Apply online for Playgroup to Class 10. The whole form takes about five minutes.</p>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Admission</li>
+        </ol>
+      </nav>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <div class="row g-4">
+        <!-- ---------------- Process & requirements ---------------- -->
+        <div class="col-lg-5">
+          <div class="card-sms mb-4">
+            <div class="card-head"><h2>How admission works</h2></div>
+            <div class="card-body-sms">
+              <div class="d-flex gap-3 mb-3">
+                <span class="feature-icon mb-0" style="width:38px;height:38px;font-size:1rem;">1</span>
+                <div>
+                  <strong class="d-block">Submit the form</strong>
+                  <span class="text-muted-sms small">Fill the online application on this page.</span>
+                </div>
+              </div>
+              <div class="d-flex gap-3 mb-3">
+                <span class="feature-icon mb-0" style="width:38px;height:38px;font-size:1rem;">2</span>
+                <div>
+                  <strong class="d-block">Interview &amp; campus tour</strong>
+                  <span class="text-muted-sms small">Our office calls you within two working days.</span>
+                </div>
+              </div>
+              <div class="d-flex gap-3 mb-3">
+                <span class="feature-icon mb-0" style="width:38px;height:38px;font-size:1rem;">3</span>
+                <div>
+                  <strong class="d-block">Application reviewed</strong>
+                  <span class="text-muted-sms small">The school admin approves the application.</span>
+                </div>
+              </div>
+              <div class="d-flex gap-3">
+                <span class="feature-icon mb-0" style="width:38px;height:38px;font-size:1rem;">4</span>
+                <div>
+                  <strong class="d-block">Parent portal access</strong>
+                  <span class="text-muted-sms small">Sign in with your application number and phone number.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-sms">
+            <div class="card-head"><h2>Documents to bring</h2></div>
+            <div class="card-body-sms">
+              <ul class="check-list mb-0">
+                <li><i class="bi bi-check-circle-fill"></i><span>Birth certificate (original and copy)</span></li>
+                <li><i class="bi bi-check-circle-fill"></i><span>Two recent passport-size photographs</span></li>
+                <li><i class="bi bi-check-circle-fill"></i><span>Previous school report card, if any</span></li>
+                <li><i class="bi bi-check-circle-fill"></i><span>Parent CNIC copy</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---------------- Application form ---------------- -->
+        <div class="col-lg-7">
+          <div class="card-sms">
+            <div class="card-head">
+              <h2>Online application form</h2>
+              <span class="pill pill-info">Step 1 of 1</span>
+            </div>
+            <div class="card-body-sms">
+              <div id="admission-alert"></div>
+
+              <!-- Success panel, shown after a successful submit -->
+              <div id="admission-success" class="text-center py-4" hidden>
+                <i class="bi bi-check-circle-fill text-success" style="font-size:3rem;"></i>
+                <h3 class="mt-3">Application submitted</h3>
+                <p class="text-muted-sms">
+                  Please save your application number. You will need it, with the parent's
+                  phone number, to sign in to the parent portal.
+                </p>
+                <div class="demo-hint d-inline-block fs-6 mb-3">
+                  Application number: <strong id="application-number">-</strong>
+                </div>
+                <div>
+                  <button class="btn btn-soft" type="button" id="new-application">Submit another application</button>
+                  <a class="btn btn-brand ms-2" href="parent-login.html">Go to parent login</a>
+                </div>
+              </div>
+
+              <form id="admission-form" novalidate>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label required" for="applicantName">Student's full name</label>
+                    <input class="form-control" id="applicantName" name="applicantName" required placeholder="e.g. Hamza Ahmed">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="dateOfBirth">Date of birth</label>
+                    <input class="form-control" id="dateOfBirth" name="dateOfBirth" type="date">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label required" for="className">Applying for class</label>
+                    <select class="form-select" id="className" name="className" required>
+                      <option value="">Select a class</option>
+                      <option>Playgroup</option>
+                      <option>Nursery</option>
+                      <option>KG</option>
+                      <option>Class 1</option>
+                      <option>Class 2</option>
+                      <option>Class 3</option>
+                      <option>Class 4</option>
+                      <option>Class 5</option>
+                      <option>Class 6</option>
+                      <option>Class 7</option>
+                      <option>Class 8</option>
+                      <option>Class 9</option>
+                      <option>Class 10</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label required" for="parentName">Parent / guardian name</label>
+                    <input class="form-control" id="parentName" name="parentName" required placeholder="e.g. Ahmed Raza">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label required" for="phone">Parent phone number</label>
+                    <input class="form-control" id="phone" name="phone" required placeholder="0300-1234567">
+                    <div class="form-text">Used for the parent portal login.</div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="email">Email address</label>
+                    <input class="form-control" id="email" name="email" type="email" placeholder="parent@example.com">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="address">Home address</label>
+                    <input class="form-control" id="address" name="address" placeholder="House, street, area, city">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="previousSchool">Previous school (if any)</label>
+                    <input class="form-control" id="previousSchool" name="previousSchool" placeholder="School name and last class attended">
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+                  <button class="btn btn-brand" type="submit" id="admission-submit">
+                    Submit application <i class="bi bi-send ms-1"></i>
+                  </button>
+                  <span class="text-muted-sms small">Fields marked * are required.</span>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script>
+    // ---------------------------------------------------------------------
+    // Admission form: posts to /api/admissions and shows the new
+    // application number so the family can use the parent portal.
+    // ---------------------------------------------------------------------
+    (function () {
+      const form = document.getElementById('admission-form');
+      const submit = document.getElementById('admission-submit');
+      const success = document.getElementById('admission-success');
+      const numberEl = document.getElementById('application-number');
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        // Native browser validation (required fields, email format).
+        if (!form.checkValidity()) {
+          form.classList.add('was-validated');
+          showAlert('admission-alert', 'warning', 'Please fill the required fields.');
+          return;
+        }
+
+        // Collect the form values into a plain object.
+        const payload = Object.fromEntries(new FormData(form).entries());
+
+        submit.disabled = true;
+        submit.innerHTML = 'Submitting...';
+
+        try {
+          const data = await API.post('/api/admissions', payload);
+          numberEl.textContent = data.applicationNumber;
+          form.hidden = true;
+          success.hidden = false;
+          document.getElementById('admission-alert').innerHTML = '';
+        } catch (err) {
+          showAlert('admission-alert', 'danger', err.message);
+        } finally {
+          submit.disabled = false;
+          submit.innerHTML = 'Submit application <i class="bi bi-send ms-1"></i>';
+        }
+      });
+
+      // "Submit another application" resets the view.
+      document.getElementById('new-application').addEventListener('click', () => {
+        form.reset();
+        form.classList.remove('was-validated');
+        form.hidden = false;
+        success.hidden = true;
+      });
+    })();
+  </script>
+</body>
+</html>
