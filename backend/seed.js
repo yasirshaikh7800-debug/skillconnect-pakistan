@@ -114,6 +114,9 @@ async function seed() {
         { student: student._id, month },
         {
           student: student._id,
+          applicationNumber: demo.applicationNumber,
+          studentName: demo.name,
+          className: demo.className,
           month,
           amount: demo.monthlyFee,
           status: isPaid ? 'paid' : 'unpaid',

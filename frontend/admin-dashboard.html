@@ -80,6 +80,11 @@
           </button>
         </li>
         <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-fees" type="button" role="tab">
+            <i class="bi bi-cash-coin me-1"></i>Fees
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
           <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-messages" type="button" role="tab">
             <i class="bi bi-envelope me-1"></i>Messages
           </button>
@@ -133,6 +138,77 @@
                   </tr>
                 </thead>
                 <tbody id="student-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fees -->
+        <div class="tab-pane fade" id="tab-fees" role="tabpanel">
+          <!-- Add a fee voucher -->
+          <div class="card-sms mb-4">
+            <div class="card-head">
+              <h2>Add fee record</h2>
+              <span class="pill pill-info">New voucher</span>
+            </div>
+            <div class="card-body-sms">
+              <div id="fee-form-alert"></div>
+              <form id="fee-form" class="row g-3" novalidate>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-student-name">Student name</label>
+                  <input class="form-control" id="fee-student-name" placeholder="e.g. Ali Raza" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-app-no">Application no</label>
+                  <input class="form-control" id="fee-app-no" placeholder="e.g. A-2024-001" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-class">Class</label>
+                  <input class="form-control" id="fee-class" placeholder="e.g. Class 5" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-amount">Amount (Rs)</label>
+                  <input class="form-control" id="fee-amount" type="number" min="1" step="1" placeholder="4500" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required" for="fee-due-date">Due date</label>
+                  <input class="form-control" id="fee-due-date" type="date" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="fee-phone">Parent phone (new students)</label>
+                  <input class="form-control" id="fee-phone" placeholder="0300-1234567">
+                  <div class="form-text">Used for the WhatsApp reminder.</div>
+                </div>
+                <div class="col-12">
+                  <button class="btn btn-brand" type="submit" id="fee-submit">
+                    <i class="bi bi-plus-lg me-1"></i>Add fee record
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Recent vouchers -->
+          <div class="card-sms">
+            <div class="card-head">
+              <h2>Fee records</h2>
+              <span class="pill pill-info" id="fee-admin-count">0 records</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-clean">
+                <thead>
+                  <tr>
+                    <th>Application</th>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Month</th>
+                    <th>Amount</th>
+                    <th>Due date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="fee-admin-rows"></tbody>
               </table>
             </div>
           </div>
@@ -280,6 +356,72 @@
         });
       }
 
+      // --- Fee records -----------------------------------------------------
+      function renderFees(fees) {
+        const body = document.getElementById('fee-admin-rows');
+        body.innerHTML = '';
+        document.getElementById('fee-admin-count').textContent = `${fees.length} records`;
+
+        if (!fees.length) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 8;
+          cell.className = 'empty-state';
+          cell.textContent = 'No fee records yet. Add the first voucher above.';
+          row.appendChild(cell);
+          body.appendChild(row);
+          return;
+        }
+
+        fees.forEach((fee) => {
+          const row = document.createElement('tr');
+          row.appendChild(textCell(fee.applicationNumber));
+          row.appendChild(textCell(fee.studentName));
+          row.appendChild(textCell(fee.className));
+          row.appendChild(textCell(fee.month));
+          row.appendChild(textCell(money(fee.amount)));
+          row.appendChild(textCell(formatDate(fee.dueDate)));
+          row.appendChild(pillCell(fee.status === 'paid' ? 'Paid' : 'Unpaid', fee.status === 'paid' ? 'ok' : 'warn'));
+
+          const action = document.createElement('td');
+          if (fee.status === 'paid') {
+            if (fee.receiptUrl) {
+              const link = document.createElement('a');
+              link.className = 'btn btn-sm btn-soft';
+              link.href = fee.receiptUrl;
+              link.target = '_blank';
+              link.rel = 'noopener';
+              link.textContent = 'Receipt';
+              action.appendChild(link);
+            } else {
+              action.textContent = '-';
+            }
+          } else {
+            const group = document.createElement('div');
+            group.className = 'd-flex gap-1';
+
+            const txn = document.createElement('input');
+            txn.className = 'form-control form-control-sm';
+            txn.style.maxWidth = '110px';
+            txn.placeholder = 'Txn ID';
+            txn.dataset.feeTxn = fee.id;
+
+            const mark = document.createElement('button');
+            mark.className = 'btn btn-sm btn-brand text-nowrap';
+            mark.type = 'button';
+            mark.dataset.feeId = fee.id;
+            mark.textContent = 'Mark paid';
+
+            group.appendChild(txn);
+            group.appendChild(mark);
+            action.appendChild(group);
+          }
+          row.dataset.feeId = fee.id;
+          row.appendChild(action);
+          body.appendChild(row);
+        });
+      }
+
       // --- Messages -------------------------------------------------------
       function renderMessages(messages) {
         const host = document.getElementById('message-list');
@@ -317,16 +459,18 @@
 
       // --- Load everything -------------------------------------------------
       async function loadAll() {
-        const [stats, admissions, students, messages] = await Promise.all([
+        const [stats, admissions, students, fees, messages] = await Promise.all([
           API.get('/api/admin/stats', true),
           API.get('/api/admissions', true),
           API.get('/api/admin/students', true),
+          API.get('/api/fees', true),
           API.get('/api/contact', true),
         ]);
 
         renderStats(stats);
         renderAdmissions(admissions.admissions);
         renderStudents(students.students);
+        renderFees(fees.fees);
         renderMessages(messages.messages);
       }
 
@@ -355,6 +499,76 @@
           showAlert('dashboard-alert', 'danger', err.message);
           button.disabled = false;
           button.textContent = status === 'approved' ? 'Approve' : 'Reject';
+        }
+      });
+
+      // --- Add a fee record ------------------------------------------------
+      document.getElementById('fee-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const submit = document.getElementById('fee-submit');
+        submit.disabled = true;
+
+        try {
+          const result = await API.post(
+            '/api/fees/add',
+            {
+              studentName: document.getElementById('fee-student-name').value,
+              applicationNumber: document.getElementById('fee-app-no').value,
+              className: document.getElementById('fee-class').value,
+              amount: document.getElementById('fee-amount').value,
+              dueDate: document.getElementById('fee-due-date').value,
+              parentPhone: document.getElementById('fee-phone').value || undefined,
+            },
+            true
+          );
+          showAlert(
+            'fee-form-alert',
+            'success',
+            `Fee record added for ${result.student.name} (${result.fee.month}).`
+          );
+          document.getElementById('fee-form').reset();
+          await loadAll();
+        } catch (err) {
+          showAlert('fee-form-alert', 'danger', err.message);
+        } finally {
+          submit.disabled = false;
+        }
+      });
+
+      // --- Mark a voucher paid (generates the PDF receipt) -----------------
+      document.getElementById('fee-admin-rows').addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-fee-id]');
+        if (!button) return;
+
+        const txnInput = button
+          .closest('td')
+          .querySelector(`[data-fee-txn="${button.dataset.feeId}"]`);
+
+        button.disabled = true;
+        button.textContent = 'Saving...';
+
+        try {
+          const result = await API.post(
+            '/api/fees/pay',
+            {
+              feeId: button.dataset.feeId,
+              method: 'manual',
+              transactionId: (txnInput && txnInput.value.trim()) || undefined,
+            },
+            true
+          );
+          showAlert(
+            'dashboard-alert',
+            'success',
+            result.receiptUrl
+              ? 'Fee marked paid. The PDF receipt was generated and the WhatsApp message was queued.'
+              : 'Fee marked paid, but the PDF receipt could not be generated.'
+          );
+          await loadAll();
+        } catch (err) {
+          showAlert('dashboard-alert', 'danger', err.message);
+          button.disabled = false;
+          button.textContent = 'Mark paid';
         }
       });
     })();

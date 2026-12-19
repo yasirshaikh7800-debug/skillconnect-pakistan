@@ -65,6 +65,9 @@ services:
       - PORT=3000
       - MONGODB_URI=mongodb://mongo:27017/school_management
       - NODE_ENV=development
+      # Absolute base for receipt PDF links. Built from the sandbox variable so
+      # the link works in the preview; locally it falls back to localhost.
+      - PUBLIC_BASE_URL=${BASE44_PUBLIC_HOST_SUFFIX:+https://3000-${BASE44_PUBLIC_HOST_SUFFIX}}
     # Install from the current lockfile at startup, then run with --watch so
     # file edits restart the server automatically.
     command: ["sh", "-ec", "npm install --no-audit --no-fund && exec npm run dev"]

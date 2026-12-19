@@ -17,6 +17,8 @@ const parentRoutes = require('./routes/parentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const admissionRoutes = require('./routes/admissionRoutes');
 const contactRoutes = require('./routes/contactRoutes');
+const feeRoutes = require('./routes/feeRoutes');
+const { startFeeReminderJob } = require('./jobs/feeReminderJob');
 const { notFound, errorHandler } = require('./middleware/error');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -49,9 +51,15 @@ app.use('/api/parent', parentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admissions', admissionRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/fees', feeRoutes);
 
 // Unknown /api/* paths return JSON, never the HTML site.
 app.use('/api', notFound);
+
+// --- Generated PDF fee receipts --------------------------------------------
+// The folder is created on demand by the receipt service. The random file name
+// acts as the shareable link sent to parents on WhatsApp.
+app.use('/receipts', express.static(path.join(__dirname, 'receipts')));
 
 // --- Static frontend -------------------------------------------------------
 const frontendDir = path.join(__dirname, '..', 'frontend');
@@ -73,6 +81,8 @@ connectDB(MONGODB_URI)
   .then(() => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`[server] School website running on http://0.0.0.0:${PORT}`);
+      // Daily 9 AM WhatsApp fee reminders.
+      startFeeReminderJob();
     });
   })
   .catch((err) => {

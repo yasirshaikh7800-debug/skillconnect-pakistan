@@ -13,6 +13,24 @@ Services:
 - `backend` — `node --watch server.js` on host port 3000. Serves the JSON API under `/api/*`
   **and** the static site from `../frontend` (single origin, so no CORS/cookie setup).
 
+## Fees module
+- `POST /api/fees/add` (admin) creates a voucher and, for a new application number, the student
+  record (parent phone required for reminders). `GET /api/fees` (admin) lists vouchers.
+  `GET /api/fees/:appNo` is public (fee status for the payment page). `POST /api/fees/pay` marks a
+  voucher paid: `method: "manual"` needs a parent/admin token, `razorpay-order` / `razorpay` use a
+  verified Razorpay signature.
+- Marking paid generates an A4 PDF with pdfkit into `backend/receipts/` (gitignored, created at
+  runtime) and serves it at `/receipts/<file>.pdf`. The WhatsApp message carries that link.
+- `backend/jobs/feeReminderJob.js` runs daily at 09:00 (`CRON_TIMEZONE`, default Asia/Karachi) and
+  reminds unpaid vouchers due today or in exactly 3 days. Run it by hand with
+  `docker compose -f docker-compose.base44.yml exec -T backend npm run remind`.
+- WhatsApp uses Twilio when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_WHATSAPP_FROM`
+  are set; otherwise the message is only logged as `[whatsapp:simulated]`. Razorpay stays disabled
+  until `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` exist (test keys are fine). Both live in
+  `/run/base44/app.env`, never in the repo.
+- `PUBLIC_BASE_URL` is set in compose from the sandbox host so receipt links are absolute. It falls
+  back to `http://localhost:<PORT>` when unset.
+
 ## Environment
 - `.env.base44-defaults` (committed) holds local placeholders: `PORT`, `MONGODB_URI`,
   `JWT_EXPIRES_IN`, demo seed credentials.

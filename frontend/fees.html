@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fees — Sunrise Public School</title>
-  <meta name="description" content="School fee structure and your child's fee vouchers in the Sunrise Public School parent portal.">
+  <meta name="description" content="Check your child's fee status, pay online and download receipts from the Sunrise Public School parent portal.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
   <header class="page-head">
     <div class="container">
       <h1>Fees</h1>
-      <p>Monthly fee structure and, for signed-in parents, your child's vouchers and dues.</p>
+      <p>Check fee status with your application number, pay online and download your receipt.</p>
       <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
           <li class="breadcrumb-item"><a href="index.html">Home</a></li>
@@ -30,6 +30,49 @@
 
   <section class="section">
     <div class="container">
+      <!-- ================= Fee status & payment (no login needed) ========= -->
+      <div class="card-sms mb-4">
+        <div class="card-head">
+          <h2>Check fee status &amp; pay</h2>
+          <span class="pill pill-info">No login needed</span>
+        </div>
+        <div class="card-body-sms">
+          <form id="fee-lookup-form" class="row g-2 align-items-end" novalidate>
+            <div class="col-sm-8 col-md-5">
+              <label class="form-label" for="lookup-app-no">Application number</label>
+              <input class="form-control" id="lookup-app-no" placeholder="e.g. A-2024-001" required>
+            </div>
+            <div class="col-sm-4 col-md-3">
+              <button class="btn btn-brand w-100" type="submit">
+                <i class="bi bi-search me-1"></i>Check fees
+              </button>
+            </div>
+          </form>
+
+          <div id="lookup-alert" class="mt-3"></div>
+
+          <div id="lookup-result" class="mt-3" hidden>
+            <div id="lookup-student" class="portal-hero mb-3"></div>
+            <p class="small text-muted-sms mb-2" id="lookup-summary"></p>
+            <div class="table-responsive">
+              <table class="table table-clean">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Due date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Receipt / Pay</th>
+                  </tr>
+                </thead>
+                <tbody id="lookup-rows"></tbody>
+              </table>
+            </div>
+            <div id="payment-panel" class="mt-3" hidden></div>
+          </div>
+        </div>
+      </div>
+
       <!-- Sign-in prompt for visitors without a parent session -->
       <div id="portal-guest" hidden>
         <div class="card-sms mb-4">
@@ -92,6 +135,7 @@
                   <th>Amount</th>
                   <th>Status</th>
                   <th>Paid on</th>
+                  <th>Receipt</th>
                 </tr>
               </thead>
               <tbody id="fee-rows"></tbody>
@@ -118,7 +162,8 @@
         <div class="card-body-sms pt-0">
           <p class="text-muted-sms small mb-0">
             Fees are due by the 5th of each month. A late fee of Rs 200 applies after the 10th.
-            Pay at the school office or by bank transfer; the office updates the portal record.
+            Pay online with the UPI link or at the school office. Receipts are available here
+            and are also sent to the parent's WhatsApp number.
           </p>
         </div>
       </div>
@@ -133,32 +178,88 @@
   <script src="assets/js/portal.js"></script>
   <script>
     // ---------------------------------------------------------------------
-    // Fees page: loads the signed-in parent's vouchers and summary.
+    // Fees page:
+    //   1. Public lookup: application number -> fee status + online payment.
+    //   2. Signed-in parent: vouchers and summary from the portal API.
     // ---------------------------------------------------------------------
-    (async function () {
-      if (!setupPortalPage()) return; // visitor: only the sign-in prompt is shown
+    (function () {
+      // ==== Public fee lookup & payment ==================================
+      const lookupForm = document.getElementById('fee-lookup-form');
+      const lookupInput = document.getElementById('lookup-app-no');
+      const lookupResult = document.getElementById('lookup-result');
+      const lookupRows = document.getElementById('lookup-rows');
+      const lookupSummary = document.getElementById('lookup-summary');
+      const panel = document.getElementById('payment-panel');
 
-      try {
-        const data = await API.get('/api/parent/fees', true);
+      let lookupData = null;
 
-        renderStudentCard(data.student);
-        document.getElementById('total-billed').textContent = money(data.summary.total);
-        document.getElementById('total-paid').textContent = money(data.summary.paid);
-        document.getElementById('total-due').textContent = money(data.summary.due);
-        document.getElementById('total-billed-hint').textContent = `${data.fees.length} vouchers`;
+      // UPI deep link for one voucher.
+      function upiLink(fee) {
+        const { pa, pn } = lookupData.upi;
+        return `upi://pay?pa=${encodeURIComponent(pa)}&pn=${encodeURIComponent(pn)}&am=${fee.amount}&cu=INR`;
+      }
 
-        const body = document.getElementById('fee-rows');
-        body.innerHTML = '';
+      // Load the Razorpay checkout script only when it is actually needed.
+      function loadRazorpayScript() {
+        return new Promise((resolve, reject) => {
+          if (window.Razorpay) return resolve();
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Could not load the Razorpay checkout.'));
+          document.body.appendChild(script);
+        });
+      }
 
+      // Action cell for a voucher: receipt link when paid, Pay button when not.
+      function lookupActionCell(fee) {
+        const td = document.createElement('td');
+
+        if (fee.status === 'paid') {
+          if (fee.receiptUrl) {
+            const link = document.createElement('a');
+            link.className = 'btn btn-sm btn-soft';
+            link.href = fee.receiptUrl;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.innerHTML = '<i class="bi bi-file-earmark-pdf me-1"></i>Receipt';
+            td.appendChild(link);
+          } else {
+            const label = document.createElement('span');
+            label.className = 'text-muted-sms small';
+            label.textContent = 'Paid';
+            td.appendChild(label);
+          }
+          return td;
+        }
+
+        const pay = document.createElement('button');
+        pay.className = 'btn btn-sm btn-brand';
+        pay.type = 'button';
+        pay.textContent = 'Pay now';
+        pay.addEventListener('click', () => openPaymentPanel(fee));
+        td.appendChild(pay);
+        return td;
+      }
+
+      // Rebuild the lookup table from the loaded data.
+      function renderLookup() {
+        const data = lookupData;
+        renderStudentCard(data.student, 'lookup-student');
+
+        lookupSummary.textContent = `${data.fees.length} voucher(s) · Total billed ${money(
+          data.summary.total
+        )} · Outstanding ${money(data.summary.due)}`;
+
+        lookupRows.innerHTML = '';
         if (!data.fees.length) {
           const row = document.createElement('tr');
           const cell = document.createElement('td');
           cell.colSpan = 5;
           cell.className = 'empty-state';
-          cell.textContent = 'No fee vouchers have been issued yet.';
+          cell.textContent = 'No fee vouchers have been issued for this application number yet.';
           row.appendChild(cell);
-          body.appendChild(row);
-          document.getElementById('fee-count').textContent = '0 vouchers';
+          lookupRows.appendChild(row);
           return;
         }
 
@@ -167,14 +268,281 @@
           row.appendChild(textCell(fee.month));
           row.appendChild(textCell(formatDate(fee.dueDate)));
           row.appendChild(textCell(money(fee.amount)));
-          row.appendChild(pillCell(fee.status === 'paid' ? 'Paid' : 'Unpaid', fee.status === 'paid' ? 'ok' : 'warn'));
-          row.appendChild(textCell(fee.paidAt ? formatDate(fee.paidAt) : '-'));
-          body.appendChild(row);
+          row.appendChild(
+            pillCell(fee.status === 'paid' ? 'Paid' : 'Unpaid', fee.status === 'paid' ? 'ok' : 'warn')
+          );
+          row.appendChild(lookupActionCell(fee));
+          lookupRows.appendChild(row);
         });
+      }
 
-        document.getElementById('fee-count').textContent = `${data.fees.length} vouchers`;
-      } catch (err) {
-        showAlert('fees-alert', 'danger', err.message);
+      // After a successful payment: refresh the table and show the receipt.
+      function showPaymentDone(fee, data, host) {
+        fee.status = 'paid';
+        fee.receiptUrl = data.receiptUrl;
+        fee.transactionId = data.fee && data.fee.transactionId;
+        renderLookup();
+
+        host.hidden = false;
+        host.innerHTML = '';
+
+        const ok = document.createElement('div');
+        ok.className = 'alert alert-success py-2 px-3';
+        ok.setAttribute('role', 'alert');
+        ok.textContent = `Payment recorded. Transaction ID: ${
+          (data.fee && data.fee.transactionId) || '-'
+        }`;
+        host.appendChild(ok);
+
+        if (data.receiptUrl) {
+          const link = document.createElement('a');
+          link.className = 'btn btn-brand btn-sm';
+          link.href = data.receiptUrl;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.innerHTML = '<i class="bi bi-file-earmark-pdf me-1"></i>Download PDF receipt';
+          host.appendChild(link);
+        }
+
+        const note = document.createElement('p');
+        note.className = 'small text-muted-sms mt-2 mb-0';
+        note.textContent =
+          data.whatsapp && data.whatsapp.sent
+            ? 'The receipt link was sent to the parent on WhatsApp.'
+            : 'WhatsApp is in log-only mode until Twilio credentials are added, so the receipt link was not delivered.';
+        host.appendChild(note);
+      }
+
+      // Manual confirmation of a UPI payment by the signed-in parent.
+      async function confirmManualPayment(fee, transactionId, host, button) {
+        button.disabled = true;
+        button.textContent = 'Saving...';
+        try {
+          const data = await API.post(
+            '/api/fees/pay',
+            { feeId: fee.id, method: 'manual', transactionId },
+            true
+          );
+          showPaymentDone(fee, data, host);
+        } catch (err) {
+          showAlert(host, 'danger', err.message);
+          button.disabled = false;
+          button.textContent = 'I have paid';
+        }
+      }
+
+      // Razorpay checkout: create an order, open the popup, verify on success.
+      async function startRazorpay(fee, host, button) {
+        button.disabled = true;
+        try {
+          const [orderData] = await Promise.all([
+            API.post('/api/fees/pay', { feeId: fee.id, method: 'razorpay-order' }),
+            loadRazorpayScript(),
+          ]);
+
+          const checkout = new window.Razorpay({
+            key: orderData.keyId,
+            amount: orderData.order.amount,
+            currency: orderData.order.currency,
+            name: 'Sunrise Public School',
+            description: `${fee.month} fee`,
+            order_id: orderData.order.id,
+            prefill: { name: lookupData.student.name },
+            theme: { color: '#0d4b8f' },
+            handler: async (response) => {
+              try {
+                const data = await API.post('/api/fees/pay', {
+                  feeId: fee.id,
+                  method: 'razorpay',
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                });
+                showPaymentDone(fee, data, host);
+              } catch (err) {
+                showAlert(host, 'danger', err.message);
+              }
+            },
+            modal: { ondismiss: () => { button.disabled = false; } },
+          });
+
+          checkout.on('payment.failed', (response) => {
+            showAlert(
+              host,
+              'danger',
+              (response.error && response.error.description) || 'The payment failed. Please try again.'
+            );
+            button.disabled = false;
+          });
+
+          checkout.open();
+        } catch (err) {
+          showAlert(host, 'danger', err.message);
+          button.disabled = false;
+        }
+      }
+
+      // Payment options for one unpaid voucher.
+      function openPaymentPanel(fee) {
+        panel.hidden = false;
+        panel.innerHTML = '';
+
+        const card = document.createElement('div');
+        card.className = 'card-sms';
+
+        const head = document.createElement('div');
+        head.className = 'card-head';
+        const title = document.createElement('h3');
+        title.textContent = `Pay ${fee.month} fee`;
+        const amount = document.createElement('span');
+        amount.className = 'pill pill-warn';
+        amount.textContent = money(fee.amount);
+        head.appendChild(title);
+        head.appendChild(amount);
+
+        const body = document.createElement('div');
+        body.className = 'card-body-sms';
+
+        const host = document.createElement('div');
+        host.id = 'pay-alert';
+
+        const actions = document.createElement('div');
+        actions.className = 'd-flex flex-wrap gap-2 align-items-center';
+
+        // UPI deep link - works on phones with a UPI app installed.
+        const upi = document.createElement('a');
+        upi.className = 'btn btn-brand';
+        upi.href = upiLink(fee);
+        upi.innerHTML = '<i class="bi bi-phone me-1"></i>Pay via UPI';
+        actions.appendChild(upi);
+
+        if (lookupData.razorpayEnabled) {
+          const rzp = document.createElement('button');
+          rzp.className = 'btn btn-outline-brand';
+          rzp.type = 'button';
+          rzp.textContent = 'Pay with Razorpay (test)';
+          rzp.addEventListener('click', () => startRazorpay(fee, host, rzp));
+          actions.appendChild(rzp);
+        }
+
+        if (Session.isParent()) {
+          const txn = document.createElement('input');
+          txn.className = 'form-control';
+          txn.style.maxWidth = '220px';
+          txn.placeholder = 'UPI transaction ID';
+
+          const confirm = document.createElement('button');
+          confirm.className = 'btn btn-soft';
+          confirm.type = 'button';
+          confirm.textContent = 'I have paid';
+          confirm.addEventListener('click', () =>
+            confirmManualPayment(fee, txn.value, host, confirm)
+          );
+
+          actions.appendChild(txn);
+          actions.appendChild(confirm);
+        } else {
+          const note = document.createElement('span');
+          note.className = 'small text-muted-sms';
+          note.innerHTML =
+            'Paid by UPI? <a href="parent-login.html">Sign in to confirm</a> and get your receipt.';
+          actions.appendChild(note);
+        }
+
+        body.appendChild(actions);
+        body.appendChild(host);
+        card.appendChild(head);
+        card.appendChild(body);
+        panel.appendChild(card);
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      async function lookup(appNo) {
+        const value = String(appNo || '').trim();
+        if (!value) {
+          showAlert('lookup-alert', 'warning', 'Enter the application number.');
+          return;
+        }
+
+        try {
+          const data = await API.get(`/api/fees/${encodeURIComponent(value)}`);
+          lookupData = data;
+          lookupResult.hidden = false;
+          panel.hidden = true;
+          panel.innerHTML = '';
+          renderLookup();
+          showAlert('lookup-alert', 'success', `Showing fees for ${data.student.name}.`);
+        } catch (err) {
+          lookupData = null;
+          lookupResult.hidden = true;
+          showAlert('lookup-alert', 'danger', err.message);
+        }
+      }
+
+      lookupForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        lookup(lookupInput.value);
+      });
+
+      // ==== Signed-in parent portal ======================================
+      if (setupPortalPage()) {
+        (async function () {
+          try {
+            const data = await API.get('/api/parent/fees', true);
+
+            renderStudentCard(data.student);
+            document.getElementById('total-billed').textContent = money(data.summary.total);
+            document.getElementById('total-paid').textContent = money(data.summary.paid);
+            document.getElementById('total-due').textContent = money(data.summary.due);
+            document.getElementById('total-billed-hint').textContent = `${data.fees.length} vouchers`;
+
+            const body = document.getElementById('fee-rows');
+            body.innerHTML = '';
+
+            if (!data.fees.length) {
+              const row = document.createElement('tr');
+              const cell = document.createElement('td');
+              cell.colSpan = 6;
+              cell.className = 'empty-state';
+              cell.textContent = 'No fee vouchers have been issued yet.';
+              row.appendChild(cell);
+              body.appendChild(row);
+              document.getElementById('fee-count').textContent = '0 vouchers';
+              return;
+            }
+
+            data.fees.forEach((fee) => {
+              const row = document.createElement('tr');
+              row.appendChild(textCell(fee.month));
+              row.appendChild(textCell(formatDate(fee.dueDate)));
+              row.appendChild(textCell(money(fee.amount)));
+              row.appendChild(
+                pillCell(fee.status === 'paid' ? 'Paid' : 'Unpaid', fee.status === 'paid' ? 'ok' : 'warn')
+              );
+              row.appendChild(textCell(fee.paidAt ? formatDate(fee.paidAt) : '-'));
+
+              const receiptCell = document.createElement('td');
+              if (fee.receiptUrl) {
+                const link = document.createElement('a');
+                link.className = 'btn btn-sm btn-soft';
+                link.href = fee.receiptUrl;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.textContent = 'Download';
+                receiptCell.appendChild(link);
+              } else {
+                receiptCell.textContent = '-';
+              }
+              row.appendChild(receiptCell);
+
+              body.appendChild(row);
+            });
+
+            document.getElementById('fee-count').textContent = `${data.fees.length} vouchers`;
+          } catch (err) {
+            showAlert('fees-alert', 'danger', err.message);
+          }
+        })();
       }
     })();
   </script>

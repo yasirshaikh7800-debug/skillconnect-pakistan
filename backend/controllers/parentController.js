@@ -7,6 +7,7 @@ const Student = require('../models/Student');
 const Fee = require('../models/Fee');
 const Attendance = require('../models/Attendance');
 const Result = require('../models/Result');
+const { receiptUrl } = require('../utils/publicUrl');
 
 // Load the student linked to the current token.
 async function currentStudent(req) {
@@ -66,7 +67,8 @@ exports.fees = async (req, res, next) => {
 
     res.json({
       student: publicStudent(student),
-      fees,
+      // Include a link to the PDF receipt for paid vouchers.
+      fees: fees.map((fee) => ({ ...fee, receiptUrl: receiptUrl(fee.receiptFile) })),
       summary: { total, paid, due: total - paid },
     });
   } catch (err) {

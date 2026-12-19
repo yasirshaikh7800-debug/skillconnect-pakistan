@@ -8,6 +8,31 @@
       "description": "Signing key for admin and parent login tokens",
       "requiredAtBoot": true,
       "generatedForDevelopment": true
+    },
+    {
+      "name": "TWILIO_ACCOUNT_SID",
+      "description": "Twilio account SID used to send WhatsApp fee reminders and receipts",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "TWILIO_AUTH_TOKEN",
+      "description": "Twilio auth token paired with TWILIO_ACCOUNT_SID",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "TWILIO_WHATSAPP_FROM",
+      "description": "Twilio WhatsApp sender number, e.g. +14155238886",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "RAZORPAY_KEY_ID",
+      "description": "Razorpay test key id for online fee payments (optional)",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "RAZORPAY_KEY_SECRET",
+      "description": "Razorpay test key secret used to verify payment signatures (optional)",
+      "requiredAtBoot": false
     }
   ]
 }

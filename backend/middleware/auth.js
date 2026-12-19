@@ -34,6 +34,23 @@ function authenticate(req, res, next) {
   }
 }
 
+// Like authenticate, but a missing/invalid token is not an error: req.user is
+// simply left undefined. Used by the fee payment route, which allows a public
+// Razorpay callback but needs the user for a manual confirmation.
+function optionalAuth(req, _res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+
+  if (token) {
+    try {
+      req.user = jwt.verify(token, getSecret());
+    } catch (_) {
+      // Invalid token: continue as a guest.
+    }
+  }
+  return next();
+}
+
 // Allow only the listed roles ("admin" or "parent"). Use after authenticate.
 function requireRole(...roles) {
   return (req, res, next) => {
@@ -44,4 +61,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { authenticate, requireRole, signToken };
+module.exports = { authenticate, optionalAuth, requireRole, signToken };

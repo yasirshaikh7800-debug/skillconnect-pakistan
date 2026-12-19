@@ -13,3 +13,6 @@ dist/
 # Logs and OS files
 *.log
 .DS_Store
+
+# Generated PDF fee receipts (runtime data, recreated when a fee is paid)
+backend/receipts/
