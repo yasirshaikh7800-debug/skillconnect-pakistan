@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attendance — Sunrise Public School</title>
+  <meta name="description" content="Daily attendance record for Sunrise Public School students in the parent portal.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="site-nav"></div>
+
+  <header class="page-head">
+    <div class="container">
+      <h1>Attendance</h1>
+      <p>Daily attendance for the last 60 school days, straight from the class register.</p>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Attendance</li>
+        </ol>
+      </nav>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <div id="portal-guest" hidden>
+        <div class="card-sms mb-4">
+          <div class="card-body-sms d-flex flex-wrap align-items-center gap-3">
+            <span class="feature-icon mb-0"><i class="bi bi-shield-lock"></i></span>
+            <div class="flex-grow-1">
+              <h3 class="mb-1" style="font-size:1.05rem;">Sign in to see your child's attendance</h3>
+              <p class="text-muted-sms mb-0 small">Use your application number and the parent's phone number.</p>
+            </div>
+            <a class="btn btn-brand" href="parent-login.html">Parent login</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="portal-content" hidden>
+        <div id="attendance-alert"></div>
+        <div class="portal-hero mb-4" id="student-card"></div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="stat-mini">
+              <i class="bi bi-graph-up-arrow icon"></i>
+              <div class="label">Attendance</div>
+              <div class="value" id="attendance-percent">-</div>
+              <div class="progress-sms mt-2"><span id="attendance-bar" style="width:0%"></span></div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="stat-mini">
+              <i class="bi bi-check2-circle icon text-success"></i>
+              <div class="label">Days present</div>
+              <div class="value" id="days-present">-</div>
+              <div class="hint" id="days-total">of 0 recorded days</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="stat-mini">
+              <i class="bi bi-x-circle icon text-danger"></i>
+              <div class="label">Days absent / leave</div>
+              <div class="value" id="days-absent">-</div>
+              <div class="hint" id="days-leave">0 leave days</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-sms">
+          <div class="card-head">
+            <h2>Recent attendance</h2>
+            <span class="pill pill-info">Last 60 records</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-clean">
+              <thead>
+                <tr><th>Date</th><th>Day</th><th>Status</th></tr>
+              </thead>
+              <tbody id="attendance-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Public information -->
+      <div class="card-sms mt-4">
+        <div class="card-head"><h2>Attendance policy</h2></div>
+        <div class="card-body-sms">
+          <ul class="check-list mb-0">
+            <li><i class="bi bi-check-circle-fill"></i><span>School hours are 8:00 AM to 2:30 PM, Monday to Saturday.</span></li>
+            <li><i class="bi bi-check-circle-fill"></i><span>A minimum of 80% attendance is required to sit in the annual examination.</span></li>
+            <li><i class="bi bi-check-circle-fill"></i><span>Inform the class teacher in writing for any planned leave.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script src="assets/js/portal.js"></script>
+  <script>
+    // ---------------------------------------------------------------------
+    // Attendance page: summary percentage plus the recent record table.
+    // ---------------------------------------------------------------------
+    (async function () {
+      if (!setupPortalPage()) return;
+
+      const statusPill = (status) => {
+        if (status === 'present') return pillCell('Present', 'ok');
+        if (status === 'absent') return pillCell('Absent', 'bad');
+        return pillCell('Leave', 'warn');
+      };
+
+      try {
+        const data = await API.get('/api/parent/attendance', true);
+
+        renderStudentCard(data.student);
+
+        const percent = data.summary.percentage;
+        document.getElementById('attendance-percent').textContent = `${percent}%`;
+        document.getElementById('attendance-bar').style.width = `${Math.min(percent, 100)}%`;
+        document.getElementById('days-present').textContent = data.summary.present;
+        document.getElementById('days-total').textContent = `of ${data.summary.total} recorded days`;
+        document.getElementById('days-absent').textContent = data.summary.absent;
+        document.getElementById('days-leave').textContent = `${data.summary.leave} leave days`;
+
+        const body = document.getElementById('attendance-rows');
+        body.innerHTML = '';
+
+        if (!data.records.length) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 3;
+          cell.className = 'empty-state';
+          cell.textContent = 'No attendance has been recorded yet.';
+          row.appendChild(cell);
+          body.appendChild(row);
+          return;
+        }
+
+        data.records.forEach((record) => {
+          const row = document.createElement('tr');
+          row.appendChild(textCell(formatDate(record.date)));
+          row.appendChild(textCell(new Date(record.date).toLocaleDateString('en-GB', { weekday: 'long' })));
+          row.appendChild(statusPill(record.status));
+          body.appendChild(row);
+        });
+      } catch (err) {
+        showAlert('attendance-alert', 'danger', err.message);
+      }
+    })();
+  </script>
+</body>
+</html>

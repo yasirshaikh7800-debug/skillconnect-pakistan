@@ -1,0 +1,89 @@
+# ---------------------------------------------------------------------------
+# Base44 dev environment for the Sunrise Public School app.
+#
+# Runs the app FROM SOURCE so edits are picked up without rebuilding images:
+#   - mongo    : database (infrastructure, prebuilt image is fine)
+#   - seed     : one-shot script that creates the demo admin/students
+#   - backend  : Express API + static frontend on host port 3000
+#
+# Start with:  docker compose -f docker-compose.base44.yml up -d --build
+# ---------------------------------------------------------------------------
+name: school-management
+
+services:
+  # MongoDB database ---------------------------------------------------------
+  mongo:
+    image: mongo:7
+    restart: on-failure
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # One-shot seed (demo admin + two students with fees/attendance/results) --
+  seed:
+    image: node:22
+    working_dir: /app/backend
+    restart: "no"
+    volumes:
+      - ./backend:/app/backend
+      - ./frontend:/app/frontend
+      - backend_node_modules:/app/backend/node_modules
+    env_file:
+      - ./.env.base44-defaults
+      - /run/base44/app.env
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/school_management
+    command: ["sh", "-ec", "npm install --no-audit --no-fund && node seed.js"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  # API + static website ----------------------------------------------------
+  backend:
+    image: node:22
+    working_dir: /app/backend
+    restart: on-failure
+    labels:
+      base44.project: "Sunrise Public School"
+      base44.kind: "web"
+      base44.port: "3000"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend:/app/backend
+      - ./frontend:/app/frontend
+      - backend_node_modules:/app/backend/node_modules
+    env_file:
+      - ./.env.base44-defaults
+      - /run/base44/app.env
+    environment:
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongo:27017/school_management
+      - NODE_ENV=development
+    # Install from the current lockfile at startup, then run with --watch so
+    # file edits restart the server automatically.
+    command: ["sh", "-ec", "npm install --no-audit --no-fund && exec npm run dev"]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+volumes:
+  mongo_data:
+  backend_node_modules:
